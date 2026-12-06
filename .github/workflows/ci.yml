@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build solution (Release, warnings as errors)
+        run: dotnet build -c Release MindMeshStudio.sln
+
+      - name: Run unit & integration test suite
+        run: dotnet run -c Release --no-build --project tests/MindMesh.Tests/MindMesh.Tests.csproj
+
+      - name: Headless CLI smoke test
+        shell: pwsh
+        run: |
+          $exe = "src/MindMesh.Desktop/bin/Release/net11.0-windows/MindMesh.Desktop.exe"
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $exe --headless-check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $outHtml = Join-Path $env:RUNNER_TEMP "mindmesh-ci-demo.html"
+          & $exe --export-demo $outHtml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path $outHtml) -or (Get-Item $outHtml).Length -lt 5000) {
+            throw "Exported HTML demo snapshot is missing or unexpectedly small."
+          }
+          Remove-Item $outHtml -Force
