@@ -1,0 +1,31 @@
+# .NET build artifacts
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
+*.nupkg
+TestResults/
+
+# Publish & release packaging
+build-pub/
+release-artifacts/
+
+# IDE & editor files
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary exports & logs
+*.log
+*.tmp

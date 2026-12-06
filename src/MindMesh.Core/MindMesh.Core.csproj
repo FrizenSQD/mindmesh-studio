@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>MindMesh.Core</RootNamespace>
+    <AssemblyName>MindMesh.Core</AssemblyName>
+    <Description>Cross-platform local-first knowledge graph engine, Wiki-Link Markdown parser, 2D force-directed physics simulation, and focus sprint tracker.</Description>
+  </PropertyGroup>
+</Project>

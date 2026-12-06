@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>MindMesh.Desktop</RootNamespace>
+    <AssemblyName>MindMesh.Desktop</AssemblyName>
+    <Description>Native Windows desktop thinking studio for interactive knowledge graphs, Wiki-Link Markdown notes, and deep work focus sprints.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MindMesh.Core\MindMesh.Core.csproj" />
+  </ItemGroup>
+</Project>
