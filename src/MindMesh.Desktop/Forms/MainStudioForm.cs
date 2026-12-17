@@ -887,6 +887,9 @@ public sealed class MainStudioForm : Form
             return;
         }
 
+        var oldTitle = _activeNote.Title;
+        var titleChanged = !string.Equals(oldTitle, newTitle, StringComparison.Ordinal);
+
         _activeNote.Title = newTitle;
         _activeNote.Slug = SlugHelper.ToSlug(newTitle);
         _activeNote.Tags = parsedTags;
@@ -894,6 +897,27 @@ public sealed class MainStudioForm : Form
         _activeNote.UpdatedAt = DateTimeOffset.UtcNow;
 
         var savedPath = _repository.SaveNote(_activeNote);
+
+        if (titleChanged)
+        {
+            foreach (var other in _notes)
+            {
+                if (ReferenceEquals(other, _activeNote) || string.IsNullOrEmpty(other.MarkdownBody))
+                {
+                    continue;
+                }
+
+                var updatedBody = WikiLinkParser.RewriteLinksOnRename(
+                    other.MarkdownBody, _activeNote.Id, oldTitle, newTitle);
+                if (!string.Equals(updatedBody, other.MarkdownBody, StringComparison.Ordinal))
+                {
+                    other.MarkdownBody = updatedBody;
+                    other.UpdatedAt = DateTimeOffset.UtcNow;
+                    _repository.SaveNote(other);
+                }
+            }
+        }
+
         RebuildGraphTopology(wakePhysics: true);
         RefreshTagPills();
         ApplyFilterAndRefreshSidebar();
@@ -924,7 +948,7 @@ public sealed class MainStudioForm : Form
         var y = worldPos?.Y ?? (_activeNote is not null ? _activeNote.Y + 45.0 : 0.0);
 
         var body = linkFrom is not null
-            ? $"# {uniqueTitle}\n\nConnected from [[{linkFrom.Title}]].\n\n"
+            ? $"# {uniqueTitle}\n\nConnected from [[{linkFrom.Id}|{linkFrom.Title}]].\n\n"
             : $"# {uniqueTitle}\n\nCapture your thoughts here and connect ideas using [[Wiki-Links]].\n";
 
         var note = new NoteNode

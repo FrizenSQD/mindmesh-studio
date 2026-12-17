@@ -14,7 +14,8 @@ internal static class WikiLinkParserTests
         new("WikiLinkParser", nameof(GetBacklinksOutgoingAndUnresolved_ReturnsExpectedConnections), GetBacklinksOutgoingAndUnresolved_ReturnsExpectedConnections),
         new("WikiLinkParser", nameof(FindOrphanNotes_IdentifiesNotesWithoutWikiEdges), FindOrphanNotes_IdentifiesNotesWithoutWikiEdges),
         new("WikiLinkParser", nameof(FindShortestPath_SupportsUndirectedDirectedAndSharedTagTraversal), FindShortestPath_SupportsUndirectedDirectedAndSharedTagTraversal),
-        new("WikiLinkParser", nameof(ComputeMetricsAndSlugHelper_ReturnsAccurateTopologyStats), ComputeMetricsAndSlugHelper_ReturnsAccurateTopologyStats)
+        new("WikiLinkParser", nameof(ComputeMetricsAndSlugHelper_ReturnsAccurateTopologyStats), ComputeMetricsAndSlugHelper_ReturnsAccurateTopologyStats),
+        new("WikiLinkParser", nameof(RewriteLinksOnRename_PreservesEdgesAndIgnoresFencedCode), RewriteLinksOnRename_PreservesEdgesAndIgnoresFencedCode)
     ];
 
     private static void ExtractWikiLinks_ParsesTargetsAliasesAndSectionAnchors()
@@ -230,5 +231,31 @@ internal static class WikiLinkParserTests
         Assert.Equal(1, metrics.OutgoingCounts["a"]);
         Assert.Equal(1, metrics.BacklinkCounts["b"]);
         Assert.Equal(0, metrics.TotalDegrees["c"]);
+    }
+
+    private static void RewriteLinksOnRename_PreservesEdgesAndIgnoresFencedCode()
+    {
+        var target = new NoteNode { Id = "note-1", Title = "Old Name", Slug = "old-name", MarkdownBody = "# Old Name" };
+        var linker = new NoteNode
+        {
+            Id = "note-2",
+            Title = "Linker",
+            Slug = "linker",
+            MarkdownBody = "See [[Old Name]] and [[note-1|Old Name]].\n```\n[[Old Name]]\n```\n"
+        };
+
+        var oldTitle = target.Title;
+        target.Title = "Renamed Concept";
+        target.Slug = SlugHelper.ToSlug(target.Title);
+        linker.MarkdownBody = WikiLinkParser.RewriteLinksOnRename(linker.MarkdownBody, target.Id, oldTitle, target.Title);
+
+        Assert.True(linker.MarkdownBody.Contains("[[Renamed Concept]]"), "Plain title link should be updated");
+        Assert.True(linker.MarkdownBody.Contains("[[note-1|Renamed Concept]]"), "ID+alias link should update alias");
+        Assert.True(linker.MarkdownBody.Contains("```\n[[Old Name]]\n```"), "Fenced code block must remain untouched");
+
+        var edges = WikiLinkParser.BuildGraphEdges(new[] { target, linker }, includeSharedTagEdges: false);
+        Assert.Equal(1, edges.Count);
+        Assert.Equal("note-2", edges[0].SourceId);
+        Assert.Equal("note-1", edges[0].TargetId);
     }
 }

@@ -753,6 +753,66 @@ public static class WikiLinkParser
         return string.CompareOrdinal(id1, id2) <= 0 ? (id1, id2) : (id2, id1);
     }
 
+    /// <summary>
+    /// Updates incoming [[OldTitle]] / [[old-slug]] / [[id|OldTitle]] links when a note is renamed,
+    /// leaving fenced code blocks and inline code spans untouched.
+    /// </summary>
+    public static string RewriteLinksOnRename(string markdown, string noteId, string oldTitle, string newTitle)
+    {
+        if (string.IsNullOrEmpty(markdown) || string.IsNullOrWhiteSpace(oldTitle) || string.IsNullOrWhiteSpace(newTitle))
+        {
+            return markdown;
+        }
+
+        var trimmedOld = oldTitle.Trim();
+        var trimmedNew = newTitle.Trim();
+        if (string.Equals(trimmedOld, trimmedNew, StringComparison.Ordinal))
+        {
+            return markdown;
+        }
+
+        var oldSlug = SlugHelper.ToSlug(trimmedOld);
+        var links = ExtractWikiLinks(markdown);
+        if (links.Count == 0)
+        {
+            return markdown;
+        }
+
+        var sb = new System.Text.StringBuilder(markdown);
+        for (var i = links.Count - 1; i >= 0; i--)
+        {
+            var link = links[i];
+            var target = link.NormalizedTarget.Trim();
+            var hashIdx = link.RawTarget.IndexOf('#');
+            var anchor = hashIdx >= 0 ? link.RawTarget[hashIdx..] : string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(noteId) &&
+                string.Equals(target, noteId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!string.IsNullOrWhiteSpace(link.Alias) &&
+                    string.Equals(link.Alias.Trim(), trimmedOld, StringComparison.OrdinalIgnoreCase))
+                {
+                    var replacement = $"[[{noteId}{anchor}|{trimmedNew}]]";
+                    sb.Remove(link.StartIndex, link.Length);
+                    sb.Insert(link.StartIndex, replacement);
+                }
+                continue;
+            }
+
+            if (string.Equals(target, trimmedOld, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(SlugHelper.ToSlug(target), oldSlug, StringComparison.OrdinalIgnoreCase))
+            {
+                var replacement = string.IsNullOrWhiteSpace(link.Alias)
+                    ? $"[[{trimmedNew}{anchor}]]"
+                    : $"[[{trimmedNew}{anchor}|{link.Alias}]]";
+                sb.Remove(link.StartIndex, link.Length);
+                sb.Insert(link.StartIndex, replacement);
+            }
+        }
+
+        return sb.ToString();
+    }
+
     private static bool LooksLikeHexColor(string value)
     {
         if (value.Length is not (3 or 6))
